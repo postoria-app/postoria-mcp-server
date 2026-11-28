@@ -2,7 +2,7 @@
 
 Postoria MCP Server connects MCP-compatible AI clients to Postoria.
 
-Use it to list workspaces, find social accounts and queues, upload or import media, publish posts, schedule posts, add posts to queues, check post status, and delete posts.
+Use it to list workspaces, find social accounts and queues, upload or import media, publish posts, schedule posts, add posts to queues, check post status, delete posts, and read post and account analytics.
 
 ## Package
 
@@ -15,27 +15,31 @@ npx -y @postoria/mcp-server
 - Local `stdio` transport for desktop and IDE MCP clients
 - Streamable HTTP transport for hosted MCP clients
 - Works with Postoria Public API keys
-- Supports Postoria workspaces, social accounts, queues, media, and posts
+- Supports Postoria workspaces, social accounts, queues, media, posts, and analytics
 - MCP Registry metadata in `server.json`
 
 ## Supported tools
 
-| Tool                     | Description                                           |
-| ------------------------ | ----------------------------------------------------- |
-| `list_workspaces`        | List available Postoria workspaces                    |
-| `list_social_accounts`   | List social accounts in a workspace                   |
-| `list_queues`            | List queues in a workspace                            |
-| `create_media_upload`    | Create a signed media upload URL                      |
-| `complete_media_upload`  | Complete a media upload after raw bytes are uploaded  |
-| `upload_media_from_file` | Upload a local file from stdio clients                |
-| `import_media_from_url`  | Import media from a public URL                        |
-| `get_media`              | Get media status and details                          |
-| `publish_post_now`       | Publish a post immediately                            |
-| `schedule_post`          | Schedule a post for a specific time                   |
-| `add_post_to_queue`      | Add a post to a Postoria queue                        |
-| `list_posts`             | List posts in a workspace with filters and pagination |
-| `get_post`               | Get post status and details                           |
-| `delete_post`            | Delete a post created through the Public API          |
+| Tool                              | Description                                           |
+| --------------------------------- | ----------------------------------------------------- |
+| `list_workspaces`                 | List available Postoria workspaces                    |
+| `list_social_accounts`            | List social accounts in a workspace                   |
+| `list_queues`                     | List queues in a workspace                            |
+| `create_media_upload`             | Create a signed media upload URL                      |
+| `complete_media_upload`           | Complete a media upload after raw bytes are uploaded  |
+| `upload_media_from_file`          | Upload a local file from stdio clients                |
+| `import_media_from_url`           | Import media from a public URL                        |
+| `get_media`                       | Get media status and details                          |
+| `publish_post_now`                | Publish a post immediately                            |
+| `schedule_post`                   | Schedule a post for a specific time                   |
+| `add_post_to_queue`               | Add a post to a Postoria queue                        |
+| `list_posts`                      | List posts in a workspace with filters and pagination |
+| `get_post`                        | Get post status and details                           |
+| `delete_post`                     | Delete a post created through the Public API          |
+| `get_post_analytics`              | Get latest available metrics for selected posts       |
+| `get_post_performance_summary`    | Summarize metrics by post publication time            |
+| `get_account_analytics`           | Get paginated daily account metrics                   |
+| `get_account_performance_summary` | Summarize account metrics over calendar dates         |
 
 `upload_media_from_file` is available only in local `stdio` mode. It is not exposed through the hosted Streamable HTTP endpoint.
 
@@ -162,6 +166,80 @@ For example, include these settings when creating a video post for Instagram, Yo
 Use `content_type: "video"` with one video for this example. Instagram Trial Reels require an eligible account and a single video. `publish_as_trial_reel` defaults to `false`. For Trial Reels, `auto_share_if_performs_well: true` lets Instagram decide whether to share with followers based on views in the first 72 hours; `false` or omitted keeps sharing manual in Instagram.
 
 Post creation responses, `get_post`, and `list_posts` show the saved format, AI-generated flag, and network-specific settings when returned by the API, including explicit `false` values. Instagram Trial Reel settings describe the publishing configuration, not the live distribution status on Instagram.
+
+## Analytics
+
+All four analytics tools read already collected data and do not trigger a refresh at the social network. Metric availability depends on the network, permissions, and collected history. Responses preserve the API's metric names, raw values, and returned zeros; do not interpret an omitted metric as zero or convert units without knowing the metric definition. For example, milliseconds and minutes remain separate units, and YouTube metrics retain their `you_tube_` names.
+
+Each response includes a compact glossary for the metric names actually returned, with each definition listed once even when it appears in many rows. Definitions explain raw units, source-specific meanings, and differences between daily activity, cumulative snapshots, and rolling windows. Totals can overlap their components; reach and unique counts are not deduplicated across rows. Rate scales come from the source definition, never from the size of the value. Unknown future metrics remain in the response and are explicitly marked as having no verified definition or unit.
+
+### Metrics for selected posts
+
+Call `get_post_analytics` with one to 100 distinct positive Postoria post IDs. Every requested post must belong to the workspace; one invalid or inaccessible ID fails the entire request.
+
+```json
+{
+  "workspace_id": 1,
+  "post_ids": [3001, 3002]
+}
+```
+
+Each result describes a social-account publication, so one post can produce multiple rows. `analytics_refreshed_at` is the last successful UTC refresh time for that publication. A publication with no analytics yet can have a null refresh time and an empty metrics list. This tool does not require pagination.
+
+### Post-performance summary
+
+Call `get_post_performance_summary` to compare posts published during a UTC interval:
+
+```json
+{
+  "workspace_id": 1,
+  "published_from": "2026-11-01T00:00:00Z",
+  "published_to": "2026-11-08T00:00:00Z",
+  "granularity": "day",
+  "group_by": "network"
+}
+```
+
+`published_from` is inclusive and `published_to` is exclusive. Supply UTC timestamps using `Z` or `+00:00`, with an interval greater than zero and no longer than 366 days. Optional `granularity` accepts `hour`, `day`, `month`, or `year`; optional `group_by` accepts `network`, `content_type`, or `social_account`. They are independent; omit both for an overall total. Time buckets use the returned workspace `timezone`, with UTC period boundaries and local bucket keys. Account and network filters are not available for this summary.
+
+The summary sums the latest available metrics of posts published in the interval, not interactions that occurred during the interval. The API omits zero totals and non-additive metrics such as averages and rates. It does not provide a refresh timestamp for this summary. Results are not paginated.
+
+### Daily account metrics and pagination
+
+Call `get_account_analytics` for daily observations:
+
+```json
+{
+  "workspace_id": 1,
+  "date_from": "2026-11-01",
+  "date_to": "2026-11-08",
+  "social_account_ids": [123],
+  "limit": 100
+}
+```
+
+Both account tools use inclusive `date_from` and exclusive `date_to` calendar dates in `YYYY-MM-DD` format, with an interval greater than zero and no longer than 366 days. These are stored source dates without workspace timezone conversion. Optional filters are `social_account_ids` (up to 100 distinct positive IDs) and `networks` (canonical identifiers such as `instagram`, `linkedin`, or `youtube`). With both filters, accounts must match both; with neither, all current workspace accounts are selected. An account ID outside the workspace fails the entire request.
+
+Daily rows include the account, source date, metrics, and UTC refresh time. `limit` defaults to 100 and accepts 1–100. When the response says more results are available, repeat the call with the same workspace, dates, and filters, passing the returned next cursor as `cursor`, until all pages have been read.
+
+### Account-performance summary
+
+Call `get_account_performance_summary` with the same date and account/network filters:
+
+```json
+{
+  "workspace_id": 1,
+  "date_from": "2026-11-01",
+  "date_to": "2026-12-01",
+  "networks": ["instagram"],
+  "granularity": "month",
+  "group_by": "social_account"
+}
+```
+
+Optional `granularity` accepts `day`, `month`, or `year`; optional `group_by` accepts `network` or `social_account`. Omit both for one total. Calendar buckets have exclusive end dates; partial buckets use only the requested dates for summed metrics. Results are not paginated.
+
+Each metric includes its aggregation: `sum` adds daily values, while `last` uses each account's latest known value before the exclusive period end and adds those values across accounts. A `last` value may be carried forward from before the requested start. Follower totals therefore count account audiences, not distinct people. Averages, rates, and overall star ratings are excluded from summaries but can appear in daily results. The summary's `analytics_refreshed_at` is the latest refresh time among contributing source rows, including carried-forward values; it does not mean every account was refreshed at that time.
 
 ## Run from source
 

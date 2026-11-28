@@ -1,5 +1,17 @@
 import { PostoriaApiError } from './errors.js';
 import type {
+  AccountAnalyticsRequest,
+  AccountPerformanceSummaryRequest,
+  PostAnalyticsRequest,
+  PostPerformanceSummaryRequest,
+} from './analyticsSchemas.js';
+import type {
+  AccountAnalytics,
+  AccountPerformanceSummary,
+  PostAnalytics,
+  PostPerformanceSummary,
+} from './analyticsTypes.js';
+import type {
   CreateMediaUploadRequest,
   CreatePostRequest,
   ImportMediaRequest,
@@ -116,6 +128,30 @@ export class PostoriaClient {
     });
   }
 
+  getPostAnalytics(workspaceId: number, params: PostAnalyticsRequest) {
+    return this.request<PublicApiListResponse<PostAnalytics>>(
+      `/workspaces/${workspaceId}/analytics/posts${buildAnalyticsQueryString(params)}`,
+    );
+  }
+
+  getPostPerformanceSummary(workspaceId: number, params: PostPerformanceSummaryRequest) {
+    return this.request<PostPerformanceSummary>(
+      `/workspaces/${workspaceId}/analytics/post-performance/summary${buildAnalyticsQueryString(params)}`,
+    );
+  }
+
+  getAccountAnalytics(workspaceId: number, params: AccountAnalyticsRequest) {
+    return this.request<PublicApiListResponse<AccountAnalytics>>(
+      `/workspaces/${workspaceId}/analytics/accounts${buildAnalyticsQueryString(params)}`,
+    );
+  }
+
+  getAccountPerformanceSummary(workspaceId: number, params: AccountPerformanceSummaryRequest) {
+    return this.request<AccountPerformanceSummary>(
+      `/workspaces/${workspaceId}/analytics/account-performance/summary${buildAnalyticsQueryString(params)}`,
+    );
+  }
+
   private async request<T>(
     path: string,
     options: { method?: string; body?: unknown } = {},
@@ -180,6 +216,23 @@ function buildQueryString(params: ListPostsRequest) {
   appendScalar(query, 'date_to', params.date_to);
   appendScalar(query, 'limit', params.limit);
   appendScalar(query, 'cursor', params.cursor);
+
+  const value = query.toString();
+  return value ? `?${value}` : '';
+}
+
+function buildAnalyticsQueryString(
+  params: Record<string, string | number | string[] | number[] | undefined>,
+) {
+  const query = new URLSearchParams();
+
+  for (const [name, value] of Object.entries(params)) {
+    if (Array.isArray(value)) {
+      appendRepeated(query, name, value);
+    } else {
+      appendScalar(query, name, value);
+    }
+  }
 
   const value = query.toString();
   return value ? `?${value}` : '';

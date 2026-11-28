@@ -95,15 +95,52 @@ Use `create_media_upload` when the client will upload raw file bytes to the retu
 
 Use `upload_media_from_file` in local `stdio` mode when the media file exists on the same machine where the MCP server is running.
 
+PDF files are supported for LinkedIn document posts. Local uploads infer `application/pdf` from the `.pdf` extension; for `create_media_upload`, supply that MIME type explicitly. Wait for media to reach `ready` before referencing its ID in `media_ids`.
+
+## Post formats and Stories
+
+`publish_post_now`, `schedule_post`, and `add_post_to_queue` share the same publication options. They accept `content_type` values `text`, `image`, `video`, `carousel`, `link`, `story`, `reel`, and `document`. If omitted, the API infers the format from the media, link, or caption. Select `story` or `reel` explicitly to request those formats. All selected accounts must support the requested format: `story` and `reel` support Facebook and Instagram, while `document` supports LinkedIn.
+
+For a Story-only publication, call `publish_post_now` with Facebook and/or Instagram account IDs and ready image or video media IDs:
+
+```json
+{
+  "workspace_id": 1,
+  "social_account_ids": [123],
+  "content_type": "story",
+  "media_ids": [9001]
+}
+```
+
+Use the same arguments with `schedule_post` plus `scheduled_time` (an ISO 8601 UTC timestamp), or with `add_post_to_queue` plus `queue_id`. Stories do not support first comments.
+
+To publish a regular post and additionally share its media to Stories, keep the regular `content_type` and enable `also_publish_media_to_stories` for the selected networks. For example, add these options to an image post targeting both Facebook and Instagram:
+
+```json
+{
+  "content_type": "image",
+  "facebook": { "also_publish_media_to_stories": true },
+  "instagram": { "also_publish_media_to_stories": true }
+}
+```
+
+Postoria publishes the regular post first, then each attachment as a separate Story. This option has no effect on Story-only posts, or on Facebook link posts. Media must satisfy the Stories requirements as well as the regular post requirements.
+
 ## Social network options
 
 `publish_post_now`, `schedule_post`, and `add_post_to_queue` accept optional settings grouped by social network:
 
-- `instagram`: Trial Reel publishing and automatic sharing.
+- `facebook`: `location_id` and `also_publish_media_to_stories`.
+- `instagram`: `location_id`, `collaborators`, `also_publish_media_to_stories`, and Trial Reel publishing and automatic sharing.
+- `pinterest`: `title`, `website`, and `alt_text`.
+- `google_business_profile`: `button_type` and `button_url`.
+- `tumblr`: `tags`.
 - `youtube`: video title, visibility, category, audience, language, recording date, and tags.
 - `tiktok`: visibility, interactions, content disclosure, photo title, and automatic music for photos.
 
 Each object requires a selected account of that network and applies only to that network. Tool input schemas list the supported fields; MCP currently exposes a subset of the Public API options.
+
+Facebook and Instagram `location_id` values are positive numeric strings of at most 64 digits identifying a Facebook Page associated with a physical location. Keep them as strings to preserve large IDs. Instagram `collaborators` is an array of usernames. The optional top-level `is_ai_generated` flag marks AI-generated content.
 
 For example, include these settings when creating a video post for Instagram, YouTube, and TikTok:
 
@@ -124,7 +161,7 @@ For example, include these settings when creating a video post for Instagram, Yo
 
 Use `content_type: "video"` with one video for this example. Instagram Trial Reels require an eligible account and a single video. `publish_as_trial_reel` defaults to `false`. For Trial Reels, `auto_share_if_performs_well: true` lets Instagram decide whether to share with followers based on views in the first 72 hours; `false` or omitted keeps sharing manual in Instagram.
 
-Post creation responses, `get_post`, and `list_posts` include the saved Instagram Trial Reel settings when returned by the API, including explicit `false` values. They describe the publishing settings, not the live distribution status on Instagram.
+Post creation responses, `get_post`, and `list_posts` show the saved format, AI-generated flag, and network-specific settings when returned by the API, including explicit `false` values. Instagram Trial Reel settings describe the publishing configuration, not the live distribution status on Instagram.
 
 ## Run from source
 

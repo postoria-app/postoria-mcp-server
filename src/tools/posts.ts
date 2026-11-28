@@ -1,25 +1,24 @@
 import { z } from 'zod';
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { PostoriaClient } from '../postoria/client.js';
+import { postFieldsSchema } from '../postoria/postSchemas.js';
 import type { CreatePostRequest, ListPostsRequest } from '../postoria/types.js';
 import { callEmptyTool, callFormattedTool } from './common.js';
+import type { InferShape } from './common.js';
 import { formatPost, formatPostCreated, formatPosts } from './formatters.js';
 import { createPostBaseSchema, postIdSchema, workspaceIdSchema } from './schemas.js';
 
-type CreatePostArgs = Omit<CreatePostRequest, 'publish_mode'> & {
-  workspace_id: number;
-  publish_mode: CreatePostRequest['publish_mode'];
-};
+type CreatePostArgs = InferShape<typeof createPostBaseSchema> &
+  Pick<CreatePostRequest, 'publish_mode' | 'scheduled_time' | 'queue_id'>;
 
-type ListPostsArgs = ListPostsRequest & {
-  workspace_id: number;
-};
+type ListPostsArgs = InferShape<typeof listPostsSchema>;
 
-export function registerPostTools(server: any, client: PostoriaClient) {
+export function registerPostTools(server: McpServer, client: PostoriaClient) {
   server.tool(
     'publish_post_now',
-    'Create and publish a Postoria post immediately.',
+    'Create and publish a Postoria post immediately. Supports Facebook/Instagram Stories and Reels, LinkedIn PDF documents, and optional settings for each selected network.',
     createPostBaseSchema,
-    async (args: Omit<CreatePostArgs, 'publish_mode'>) =>
+    async (args) =>
       callFormattedTool(
         () =>
           client.createPost(
@@ -32,12 +31,12 @@ export function registerPostTools(server: any, client: PostoriaClient) {
 
   server.tool(
     'schedule_post',
-    'Create a Postoria post scheduled for a specific UTC date-time.',
+    'Create a Postoria post scheduled for a specific UTC date-time. Supports the same formats and network settings as publish_post_now, including Stories.',
     {
       ...createPostBaseSchema,
       scheduled_time: z.string().datetime().describe('UTC ISO 8601 date-time.'),
     },
-    async (args: Omit<CreatePostArgs, 'publish_mode'> & { scheduled_time: string }) =>
+    async (args) =>
       callFormattedTool(
         () =>
           client.createPost(
@@ -50,12 +49,12 @@ export function registerPostTools(server: any, client: PostoriaClient) {
 
   server.tool(
     'add_post_to_queue',
-    'Create a Postoria post and add it to a publishing queue.',
+    'Create a Postoria post and add it to a publishing queue. Supports the same formats and network settings as publish_post_now, including Stories.',
     {
       ...createPostBaseSchema,
       queue_id: z.number().int().positive().describe('Postoria queue ID.'),
     },
-    async (args: Omit<CreatePostArgs, 'publish_mode'> & { queue_id: number }) =>
+    async (args) =>
       callFormattedTool(
         () =>
           client.createPost(args.workspace_id, buildPostBody({ ...args, publish_mode: 'queue' })),
@@ -65,12 +64,12 @@ export function registerPostTools(server: any, client: PostoriaClient) {
 
   server.tool(
     'get_post',
-    'Get status and publishing results for a Postoria post.',
+    'Get status, saved content formats and network settings, and publishing results for a Postoria post.',
     {
       ...workspaceIdSchema,
       ...postIdSchema,
     },
-    async ({ workspace_id, post_id }: { workspace_id: number; post_id: number }) =>
+    async ({ workspace_id, post_id }) =>
       callFormattedTool(
         () => client.getPost(workspace_id, post_id),
         (post) => formatPost(post, workspace_id),
@@ -81,7 +80,7 @@ export function registerPostTools(server: any, client: PostoriaClient) {
     'list_posts',
     'List posts in a Postoria workspace, optionally filtered by accounts, queue, status, networks, UTC date range, and cursor pagination.',
     listPostsSchema,
-    async (args: ListPostsArgs) =>
+    async (args) =>
       callFormattedTool(
         () => client.listPosts(args.workspace_id, buildListPostsParams(args)),
         (posts) => formatPosts(args.workspace_id, posts),
@@ -95,7 +94,7 @@ export function registerPostTools(server: any, client: PostoriaClient) {
       ...workspaceIdSchema,
       ...postIdSchema,
     },
-    async ({ workspace_id, post_id }: { workspace_id: number; post_id: number }) =>
+    async ({ workspace_id, post_id }) =>
       callEmptyTool(
         () => client.deletePost(workspace_id, post_id),
         ['Post deleted.', '', 'Post', `ID: ${post_id}`, `Workspace ID: ${workspace_id}`].join('\n'),
@@ -105,20 +104,10 @@ export function registerPostTools(server: any, client: PostoriaClient) {
 
 function buildPostBody(args: CreatePostArgs): CreatePostRequest {
   return removeUndefined({
+    ...postFieldsSchema.parse(args),
     publish_mode: args.publish_mode,
-    social_account_ids: args.social_account_ids,
-    content_type: args.content_type,
-    media_ids: args.media_ids,
-    caption: args.caption,
-    link_url: args.link_url,
-    first_comment: args.first_comment,
-    comment_delay: args.comment_delay,
     scheduled_time: args.scheduled_time,
     queue_id: args.queue_id,
-    repost: args.repost,
-    instagram: args.instagram,
-    youtube: args.youtube,
-    tiktok: args.tiktok,
   });
 }
 

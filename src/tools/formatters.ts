@@ -4,6 +4,7 @@ import type {
   MediaStatus,
   MediaUploadResponse,
   Post,
+  PostFile,
   PostNetworkContent,
   PublicApiListResponse,
   Queue,
@@ -287,6 +288,7 @@ function formatPostCard(post: Post, context: PostContext) {
     `ID: ${post.id}`,
     `Status: ${post.status}`,
     `Workspace ID: ${context.workspaceId}`,
+    ...formatOptionalField('AI generated', post.is_ai_generated),
     ...(post.date ? [`Date: ${post.date}`] : []),
     ...(context.socialAccountIds
       ? [`Social account IDs: ${context.socialAccountIds.join(', ')}`]
@@ -305,20 +307,60 @@ function formatPostCard(post: Post, context: PostContext) {
 }
 
 function formatPostNetworkContent(post: Post) {
+  const commentFields = [
+    ['First comment', 'comment'],
+    ['Comment delay (minutes)', 'comment_delay'],
+  ] as const;
+  const commentLinkFields = [...commentFields, ['Link', 'link']] as const;
+
   return [
-    ...formatNetworkContent('facebook', post.facebook),
+    ...formatNetworkContent('facebook', post.facebook, [
+      ...commentLinkFields,
+      ['Location ID', 'location_id'],
+      ['Also publish media to Stories', 'also_publish_media_to_stories'],
+    ]),
     ...formatInstagramContent(post.instagram),
-    ...formatNetworkContent('linkedin', post.linkedin),
-    ...formatNetworkContent('google_business_profile', post.google_business_profile),
-    ...formatNetworkContent('threads', post.threads),
+    ...formatNetworkContent('linkedin', post.linkedin, commentLinkFields),
+    ...formatNetworkContent('google_business_profile', post.google_business_profile, [
+      ['Button type', 'button_type'],
+      ['Button URL', 'button_url'],
+    ]),
+    ...formatNetworkContent('threads', post.threads, commentLinkFields),
     ...formatNetworkContent('x', post.x),
-    ...formatNetworkContent('pinterest', post.pinterest),
-    ...formatNetworkContent('youtube', post.youtube),
-    ...formatNetworkContent('tiktok', post.tiktok),
-    ...formatNetworkContent('telegram', post.telegram),
-    ...formatNetworkContent('bluesky', post.bluesky),
-    ...formatNetworkContent('reddit', post.reddit),
-    ...formatNetworkContent('tumblr', post.tumblr),
+    ...formatNetworkContent('pinterest', post.pinterest, [
+      ['Title', 'title'],
+      ['Website', 'website'],
+      ['Alt text', 'alt_text'],
+    ]),
+    ...formatNetworkContent('youtube', post.youtube, [
+      ...commentFields,
+      ['Title', 'title'],
+      ['Visibility', 'visibility'],
+      ['Category', 'category'],
+      ['Made for kids', 'made_for_kids'],
+      ['Video language', 'video_language'],
+      ['Recording date', 'recording_date'],
+      ['Tags', 'tags'],
+    ]),
+    ...formatNetworkContent('tiktok', post.tiktok, [
+      ...commentFields,
+      ['Who can watch', 'who_can_watch'],
+      ['Allow comments', 'allow_comments'],
+      ['Allow duet', 'allow_duet'],
+      ['Allow stitch', 'allow_stitch'],
+      ['Disclose post content', 'disclose_post_content'],
+      ['Your brand', 'your_brand'],
+      ['Branded content', 'branded_content'],
+      ['Photo title', 'photo_title'],
+      ['Auto add music', 'auto_add_music'],
+    ]),
+    ...formatNetworkContent('telegram', post.telegram, [['Link', 'link']]),
+    ...formatNetworkContent('bluesky', post.bluesky, commentLinkFields),
+    ...formatNetworkContent('reddit', post.reddit, [['Link', 'link']]),
+    ...formatNetworkContent('tumblr', post.tumblr, [
+      ['Link', 'link'],
+      ['Tags', 'tags'],
+    ]),
   ];
 }
 
@@ -328,28 +370,66 @@ function formatInstagramContent(content: InstagramPostNetworkContent | null | un
   }
 
   return [
-    ...formatNetworkContent('instagram', content),
-    ...(content.publish_as_trial_reel != null
-      ? [`Publish as Trial Reel: ${content.publish_as_trial_reel}`]
-      : []),
-    ...(content.auto_share_if_performs_well != null
-      ? [`Auto share if performs well: ${content.auto_share_if_performs_well}`]
+    ...formatNetworkContent('instagram', content, [
+      ['First comment', 'comment'],
+      ['Comment delay (minutes)', 'comment_delay'],
+      ['Location ID', 'location_id'],
+      ['Also publish media to Stories', 'also_publish_media_to_stories'],
+      ['Collaborators', 'collaborators'],
+      ['Publish as Trial Reel', 'publish_as_trial_reel'],
+      ['Auto share if performs well', 'auto_share_if_performs_well'],
+    ]),
+    ...(content.user_tags != null
+      ? content.user_tags.length > 0
+        ? [
+            'User tags:',
+            ...content.user_tags.map(
+              (tag) =>
+                `- Username: ${tag.username}; File ID: ${tag.file_id}` +
+                (tag.x != null ? `; X: ${tag.x}` : '') +
+                (tag.y != null ? `; Y: ${tag.y}` : ''),
+            ),
+          ]
+        : ['User tags: none']
       : []),
   ];
 }
 
-function formatNetworkContent(network: string, content: PostNetworkContent | null | undefined) {
+function formatNetworkContent<T extends PostNetworkContent>(
+  network: string,
+  content: T | null | undefined,
+  fields: ReadonlyArray<readonly [label: string, key: keyof T]> = [],
+) {
   if (!content) {
     return [];
   }
 
   return [
     `${network}:`,
+    ...formatOptionalField('Content type', content.content),
     `Caption: ${content.caption || 'none'}`,
     ...(content.files.length > 0
-      ? ['Files:', ...content.files.map((file) => `- ${file.url}`)]
+      ? ['Files:', ...content.files.flatMap(formatPostFile)]
       : ['Files: none']),
+    ...fields.flatMap(([label, key]) => formatOptionalField(label, content[key])),
   ];
+}
+
+function formatPostFile(file: PostFile) {
+  return [
+    `- ${file.url}`,
+    ...formatOptionalField('  Thumbnail URL', file.thumbnail_url),
+    ...formatOptionalField('  Thumbnail timestamp (ms)', file.thumbnail_timestamp_ms),
+  ];
+}
+
+function formatOptionalField(label: string, value: unknown) {
+  if (value == null) {
+    return [];
+  }
+
+  const text = Array.isArray(value) ? value.join(', ') : String(value);
+  return [`${label}: ${text || 'none'}`];
 }
 
 function paginationNote(pagination?: PublicApiListResponse<unknown>['pagination']) {

@@ -28,11 +28,14 @@ export function registerMediaTools(
     'Create a media upload slot and signed upload URL. This tool does not upload file bytes; upload raw bytes to the returned URL with PUT, then call complete_media_upload.',
     {
       ...workspaceIdSchema,
-      name: z.string().min(1).describe('Original file name, for example image.png or video.mp4.'),
+      name: z
+        .string()
+        .min(1)
+        .describe('Original file name, for example image.png, video.mp4, or document.pdf.'),
       content_type: z
         .string()
         .min(1)
-        .describe('MIME content type, for example image/png or video/mp4.'),
+        .describe('MIME content type, for example image/png, video/mp4, or application/pdf.'),
     },
     async ({
       workspace_id,
@@ -197,6 +200,8 @@ function inferContentType(filename: string) {
       return 'video/mp4';
     case '.mov':
       return 'video/quicktime';
+    case '.pdf':
+      return 'application/pdf';
     default:
       return 'application/octet-stream';
   }

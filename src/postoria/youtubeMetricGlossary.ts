@@ -6,14 +6,15 @@
 // https://developers.google.com/youtube/data/reference/rest/v3/channels#statistics
 export const youtubeMetricGlossary: Readonly<Record<string, string>> = {
   you_tube_channel_views:
-    'Channel cumulative video views (count); snapshot, not views gained on the observation date.',
+    'Channel cumulative video views (count), including estimated TV co-views; snapshot, not views gained on the observation date.',
   you_tube_channel_subscribers:
     'Channel subscribers (count); snapshot rounded down to three significant figures, not subscriber gains.',
   you_tube_channel_videos:
     'Channel public videos (count); snapshot excludes private and unlisted videos.',
   you_tube_engaged_views:
-    'Engaged views (count): playback past the first frame or an explicit play click/tap; distinct from all views.',
-  you_tube_views: 'YouTube video views (count); not unique viewers or channel lifetime views.',
+    'Engaged views (count): playback past the first frame or an explicit play click/tap; excludes TV co-views and is distinct from all views.',
+  you_tube_views:
+    'YouTube video views (count), including estimated TV co-views; not unique viewers or channel lifetime views.',
   you_tube_red_views: 'YouTube Premium views (count); red is the legacy YouTube Red name.',
   you_tube_comments: 'YouTube video comment actions (count).',
   you_tube_likes: 'YouTube video positive ratings (count).',
@@ -23,7 +24,8 @@ export const youtubeMetricGlossary: Readonly<Record<string, string>> = {
   you_tube_videos_removed_from_playlists:
     'Playlist removal events (count), including repeat removals; not distinct videos or playlists.',
   you_tube_shares: 'YouTube Share-button actions (count).',
-  you_tube_estimated_minutes_watched: 'Estimated watch time (minutes).',
+  you_tube_estimated_minutes_watched:
+    'Estimated watch time (minutes), including estimated watch time from TV co-views.',
   you_tube_estimated_red_minutes_watched:
     'Estimated YouTube Premium watch time (minutes); red is the legacy YouTube Red name.',
   you_tube_average_view_duration:

@@ -16,17 +16,20 @@ export type MediaUploadContext = {
   workspaceId: number;
   filename: string;
   contentType: string;
+  thumbnailTimestampMs?: number;
 };
 
 export type MediaImportContext = {
   workspaceId: number;
   sourceUrl: string;
+  thumbnailTimestampMs?: number;
 };
 
 export type PostContext = {
   workspaceId: number;
   socialAccountIds?: number[];
   mediaIds?: number[];
+  media?: Array<{ media_id: number; thumbnail_media_id?: number }>;
   scheduledTime?: string | null;
   queueId?: number | null;
   caption?: string | null;
@@ -83,15 +86,25 @@ export function formatQueues(workspaceId: number, response: PublicApiListRespons
 }
 
 export function formatMediaUploadCreated(upload: MediaUploadResponse, context: MediaUploadContext) {
-  return [
-    'Media upload created.',
-    '',
+  const mediaLines = [
     'Media',
     `ID: ${upload.id}`,
     `Status: ${upload.status}`,
     `Workspace ID: ${context.workspaceId}`,
     `Filename: ${context.filename}`,
     `Content type: ${context.contentType}`,
+    ...formatOptionalField('Requested thumbnail timestamp (ms)', context.thumbnailTimestampMs),
+    ...formatOptionalField('Thumbnail media ID', upload.thumbnail_media_id),
+  ];
+
+  if (isFailedMediaStatus(upload.status)) {
+    return ['Media upload failed.', '', ...mediaLines].join('\n');
+  }
+
+  return [
+    'Media upload created.',
+    '',
+    ...mediaLines,
     '',
     'Upload',
     'Method: PUT',
@@ -105,6 +118,7 @@ export function formatMediaUploadCreated(upload: MediaUploadResponse, context: M
     '  --data-binary "@file.jpg"',
     '',
     `After the upload succeeds, call complete_media_upload with media ID ${upload.id}.`,
+    formatThumbnailPairing(upload) || 'Wait for media status ready before using it in a post.',
   ].join('\n');
 }
 
@@ -118,7 +132,7 @@ export function formatMediaUploadCompleted(media: Media, workspaceId: number) {
     '',
     formatMediaCard(media, workspaceId),
     '',
-    'Use this media ID when creating, scheduling, or queueing a media post.',
+    formatMediaNextSteps(media),
   ].join('\n');
 }
 
@@ -132,8 +146,9 @@ export function formatMediaImportCreated(media: Media, context: MediaImportConte
     '',
     formatMediaCard(media, context.workspaceId),
     `Source URL: ${context.sourceUrl}`,
+    ...formatOptionalField('Requested thumbnail timestamp (ms)', context.thumbnailTimestampMs),
     '',
-    `Next step: call get_media with media ID ${media.id} to check whether processing has completed.`,
+    formatMediaNextSteps(media),
   ].join('\n');
 }
 
@@ -142,7 +157,13 @@ export function formatMedia(media: Media, workspaceId: number) {
     return formatMediaFailure('Media found, but processing failed.', media, workspaceId);
   }
 
-  return ['Media found.', '', formatMediaCard(media, workspaceId)].join('\n');
+  return [
+    'Media found.',
+    '',
+    formatMediaCard(media, workspaceId),
+    '',
+    formatMediaNextSteps(media),
+  ].join('\n');
 }
 
 export function formatPostCreated(post: Post, action: string, context: PostContext) {
@@ -198,6 +219,7 @@ export function formatLocalUploadFailed(
     `ID: ${upload.id}`,
     `Status: ${upload.status}`,
     `Workspace ID: ${workspaceId}`,
+    ...formatOptionalField('Thumbnail media ID', upload.thumbnail_media_id),
     '',
     'Reason:',
     reason,
@@ -220,8 +242,9 @@ export function formatLocalUploadSuccess(
     `Filename: ${context.filename}`,
     `Content type: ${context.contentType}`,
     `Source file: ${filePath}`,
+    ...formatOptionalField('Requested thumbnail timestamp (ms)', context.thumbnailTimestampMs),
     '',
-    'Use this media ID when creating, scheduling, or queueing a media post.',
+    formatMediaNextSteps(media),
   ].join('\n');
 }
 
@@ -257,14 +280,62 @@ function formatMediaCard(media: Media, workspaceId: number) {
     `Status: ${media.status}`,
     `Workspace ID: ${workspaceId}`,
     `File ID: ${media.file_id ?? 'none'}`,
+    ...formatOptionalField('Thumbnail media ID', media.thumbnail_media_id),
+    ...formatOptionalField('Thumbnail timestamp (ms)', media.thumbnail_timestamp_ms),
     ...(media.error_code ? [`Error code: ${media.error_code}`] : []),
     ...(media.error_message ? [`Error message: ${media.error_message}`] : []),
   ].join('\n');
 }
 
+function formatThumbnailPairing(media: { id: number; thumbnail_media_id?: number | null }) {
+  if (media.thumbnail_media_id == null) {
+    return '';
+  }
+
+  return [
+    `Call get_media for video media ID ${media.id} and thumbnail media ID ${media.thumbnail_media_id}; wait until both have status ready.`,
+    `Then explicitly attach the cover with media: [{ media_id: ${media.id}, thumbnail_media_id: ${media.thumbnail_media_id} }] when creating, scheduling, or queueing the post.`,
+    'The generated thumbnail is not attached automatically.',
+  ].join('\n');
+}
+
+function formatMediaNextSteps(media: Media) {
+  const ready = media.status.toLowerCase() === 'ready';
+  const steps = [];
+
+  if (media.status.toLowerCase() === 'waiting_for_upload') {
+    steps.push(
+      `Upload the raw file bytes to its upload URL, then call complete_media_upload with media ID ${media.id}.`,
+    );
+  }
+
+  if (media.thumbnail_media_id != null) {
+    if (!ready) {
+      steps.push('Media processing is not complete.');
+    }
+    steps.push(formatThumbnailPairing(media));
+  } else {
+    if (!ready) {
+      steps.push(
+        `Media is not ready. Call get_media with media ID ${media.id} and wait for status ready before using it in a post.`,
+      );
+    }
+
+    if (media.thumbnail_timestamp_ms != null) {
+      steps.push(
+        `This is a generated video thumbnail. Use ID ${media.id} as thumbnail_media_id for the source video's media_id.`,
+        `Pass media: [{ media_id: <source_video_id>, thumbnail_media_id: ${media.id} }] only after both the source video and this thumbnail have status ready.`,
+      );
+    } else if (ready) {
+      steps.push('Use this media ID when creating, scheduling, or queueing a media post.');
+    }
+  }
+
+  return steps.join('\n');
+}
+
 function formatMediaFailure(title: string, media: Media, workspaceId: number) {
-  const fallbackMessage =
-    'Make sure the raw file bytes were uploaded to the signed upload URL before calling complete_media_upload.';
+  const fallbackMessage = 'No processing error details were returned by the API.';
 
   return [
     title,
@@ -275,6 +346,9 @@ function formatMediaFailure(title: string, media: Media, workspaceId: number) {
 }
 
 function formatPostCard(post: Post, context: PostContext) {
+  const mediaIds = context.media?.length
+    ? context.media.map((media) => media.media_id)
+    : context.mediaIds;
   const resultLines = post.results.flatMap((result, index) => [
     `Result ${index + 1}`,
     `Account ID: ${result.account_id}`,
@@ -293,9 +367,7 @@ function formatPostCard(post: Post, context: PostContext) {
     ...(context.socialAccountIds
       ? [`Social account IDs: ${context.socialAccountIds.join(', ')}`]
       : []),
-    ...(context.mediaIds && context.mediaIds.length > 0
-      ? [`Media IDs: ${context.mediaIds.join(', ')}`]
-      : []),
+    ...(mediaIds && mediaIds.length > 0 ? [`Media IDs: ${mediaIds.join(', ')}`] : []),
     ...((post.queue_id ?? context.queueId)
       ? [`Queue ID: ${post.queue_id ?? context.queueId}`]
       : []),

@@ -11,7 +11,30 @@ export const mediaIdsSchema = z
   .array(z.number().int().positive())
   .default([])
   .describe(
-    'Media IDs created or imported through the Postoria Public API. Wait until every media item is ready before publishing.',
+    'Legacy media IDs created or imported through the Postoria Public API. Wait until every media item is ready before publishing. Use media instead to attach video thumbnails; do not provide both lists with items.',
+  );
+
+export const mediaSchema = z
+  .array(
+    z.object({
+      media_id: z
+        .number()
+        .int()
+        .positive()
+        .describe('Ready Postoria media ID in this workspace, not the internal file_id.'),
+      thumbnail_media_id: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          'Optional ready image media ID in the same workspace, for a video only. Upload/import a custom image separately, or use the thumbnail_media_id returned when loading this video with thumbnail_timestamp_ms. A generated thumbnail must come from this video. Pass this ID explicitly; generated thumbnails are not attached automatically. TikTok uses the generated frame timestamp, not a custom image. Thumbnails do not apply to Stories.',
+        ),
+    }),
+  )
+  .optional()
+  .describe(
+    'Ordered media attachments with optional video thumbnails. Wait until every video and thumbnail is ready. Use either media or legacy media_ids, not both with items.',
   );
 
 export const publishModeSchema = z
@@ -189,6 +212,7 @@ export const postFieldsSchema = z.object({
   social_account_ids: socialAccountIdsSchema,
   content_type: contentTypeSchema,
   media_ids: mediaIdsSchema,
+  media: mediaSchema,
   caption: z.string().optional().describe('Post caption text.'),
   link_url: z.string().url().optional().describe('Optional link URL for link posts.'),
   first_comment: z

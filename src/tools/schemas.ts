@@ -4,6 +4,7 @@ import { postFieldsSchema } from '../postoria/postSchemas.js';
 export {
   socialAccountIdsSchema,
   mediaIdsSchema,
+  mediaSchema,
   publishModeSchema,
   contentTypeSchema,
   repostSchema,

@@ -16,7 +16,7 @@ type ListPostsArgs = InferShape<typeof listPostsSchema>;
 export function registerPostTools(server: McpServer, client: PostoriaClient) {
   server.tool(
     'publish_post_now',
-    'Create and publish a Postoria post immediately. Supports Facebook/Instagram Stories and Reels, LinkedIn PDF documents, and optional settings for each selected network.',
+    'Create and publish a Postoria post immediately. Supports Facebook/Instagram Stories and Reels, LinkedIn PDF documents, video thumbnails through media attachments, and optional settings for each selected network.',
     createPostBaseSchema,
     async (args) =>
       callFormattedTool(
@@ -31,7 +31,7 @@ export function registerPostTools(server: McpServer, client: PostoriaClient) {
 
   server.tool(
     'schedule_post',
-    'Create a Postoria post scheduled for a specific UTC date-time. Supports the same formats and network settings as publish_post_now, including Stories.',
+    'Create a Postoria post scheduled for a specific UTC date-time. Supports the same formats, video thumbnails, and network settings as publish_post_now, including Stories.',
     {
       ...createPostBaseSchema,
       scheduled_time: z.string().datetime().describe('UTC ISO 8601 date-time.'),
@@ -49,7 +49,7 @@ export function registerPostTools(server: McpServer, client: PostoriaClient) {
 
   server.tool(
     'add_post_to_queue',
-    'Create a Postoria post and add it to a publishing queue. Supports the same formats and network settings as publish_post_now, including Stories.',
+    'Create a Postoria post and add it to a publishing queue. Supports the same formats, video thumbnails, and network settings as publish_post_now, including Stories.',
     {
       ...createPostBaseSchema,
       queue_id: z.number().int().positive().describe('Postoria queue ID.'),
@@ -103,8 +103,14 @@ export function registerPostTools(server: McpServer, client: PostoriaClient) {
 }
 
 function buildPostBody(args: CreatePostArgs): CreatePostRequest {
+  const fields = postFieldsSchema.parse(args);
+  if (fields.media?.length && fields.media_ids.length > 0) {
+    throw new Error('Use either media or media_ids, not both.');
+  }
+
   return removeUndefined({
-    ...postFieldsSchema.parse(args),
+    ...fields,
+    media_ids: fields.media?.length ? undefined : fields.media_ids,
     publish_mode: args.publish_mode,
     scheduled_time: args.scheduled_time,
     queue_id: args.queue_id,
@@ -116,6 +122,7 @@ function context(args: Omit<CreatePostArgs, 'publish_mode'>) {
     workspaceId: args.workspace_id,
     socialAccountIds: args.social_account_ids,
     mediaIds: args.media_ids,
+    media: args.media,
     scheduledTime: args.scheduled_time,
     queueId: args.queue_id,
     caption: args.caption,

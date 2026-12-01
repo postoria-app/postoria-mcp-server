@@ -101,6 +101,57 @@ Use `upload_media_from_file` in local `stdio` mode when the media file exists on
 
 PDF files are supported for LinkedIn document posts. Local uploads infer `application/pdf` from the `.pdf` extension; for `create_media_upload`, supply that MIME type explicitly. Wait for media to reach `ready` before referencing its ID in `media_ids`.
 
+### Video thumbnails
+
+`create_media_upload`, `import_media_from_url`, and the local stdio tool `upload_media_from_file` accept optional `thumbnail_timestamp_ms` to generate a thumbnail from a video frame. Use a nonnegative integer in milliseconds: `0` selects the beginning, and `90000` means 1 minute 30 seconds. Choose a position within the video. This option is only valid for video media; an invalid position or failed frame extraction can cause media processing to fail.
+
+For example, call `import_media_from_url` with:
+
+```json
+{
+  "workspace_id": 1,
+  "url": "https://example.com/video.mp4",
+  "thumbnail_timestamp_ms": 90000
+}
+```
+
+The source video returns `thumbnail_media_id`, identifying a separate generated image media item. Call `get_media` for both IDs until both are `ready`; stop if either is `failed`. The generated image's details include `thumbnail_timestamp_ms`. For signed uploads, upload the video bytes and call `complete_media_upload` before polling; `upload_media_from_file` performs those steps automatically.
+
+Then explicitly attach the generated image to the video. For example, if the returned video media ID is `9001` and its `thumbnail_media_id` is `9002`, call `publish_post_now` with:
+
+```json
+{
+  "workspace_id": 1,
+  "social_account_ids": [123],
+  "content_type": "video",
+  "media": [{ "media_id": 9001, "thumbnail_media_id": 9002 }]
+}
+```
+
+For a custom thumbnail, upload or import the image separately. For example, call `import_media_from_url` with:
+
+```json
+{
+  "workspace_id": 1,
+  "url": "https://example.com/custom-cover.png"
+}
+```
+
+Once that image and the source video are both `ready`, use the image's returned media ID as `thumbnail_media_id`. If it is `9003`, the publication arguments are:
+
+```json
+{
+  "workspace_id": 1,
+  "social_account_ids": [123],
+  "content_type": "video",
+  "media": [{ "media_id": 9001, "thumbnail_media_id": 9003 }]
+}
+```
+
+`schedule_post` and `add_post_to_queue` accept the same `media` array, plus `scheduled_time` or `queue_id` respectively. Each thumbnail belongs to the video in its array entry; both media items must be in the same workspace. Use the returned media ID (`id`), not the internal `file_id`. The existing `media_ids` array remains supported for posts without explicit thumbnails; supplying both nonempty `media` and `media_ids` arrays is rejected. Generating a thumbnail does not attach it automatically: include `thumbnail_media_id` when creating the post.
+
+Use a generated thumbnail with the same video it was extracted from, because its stored frame timestamp is also used for publishing. Thumbnail support depends on the social network and format. TikTok uses the selected video-frame timestamp, so a separate custom image does not provide a TikTok video cover. Stories do not use these thumbnails. Post creation responses, `get_post`, and `list_posts` include saved thumbnail URLs and frame timestamps when returned by the API.
+
 ## Post formats and Stories
 
 `publish_post_now`, `schedule_post`, and `add_post_to_queue` share the same publication options. They accept `content_type` values `text`, `image`, `video`, `carousel`, `link`, `story`, `reel`, and `document`. If omitted, the API infers the format from the media, link, or caption. Select `story` or `reel` explicitly to request those formats. All selected accounts must support the requested format: `story` and `reel` support Facebook and Instagram, while `document` supports LinkedIn.

@@ -64,11 +64,13 @@ export type MediaStatus = 'waiting_for_upload' | 'processing' | 'ready' | 'faile
 export type CreateMediaUploadRequest = {
   name: string;
   content_type: string;
+  thumbnail_timestamp_ms?: number;
 };
 
 export type MediaUploadResponse = {
   id: number;
   status: MediaStatus;
+  thumbnail_media_id?: number | null;
   upload: {
     url: string;
   };
@@ -76,12 +78,15 @@ export type MediaUploadResponse = {
 
 export type ImportMediaRequest = {
   url: string;
+  thumbnail_timestamp_ms?: number;
 };
 
 export type Media = {
   id: number;
   status: MediaStatus;
   file_id: number | null;
+  thumbnail_media_id?: number | null;
+  thumbnail_timestamp_ms?: number | null;
   error_code: string | null;
   error_message: string | null;
 };

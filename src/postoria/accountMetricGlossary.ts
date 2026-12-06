@@ -5,7 +5,7 @@
 // Provider mappings (paths relative to this repository's root):
 // ../publisher/Postoria.Publisher.Clients/Networks/Meta/MetaAccountAnalyticsMapper.cs
 // ../publisher/Postoria.Publisher.Clients/Networks/{Facebook,Instagram,LinkedIn,TikTok,
-//   GoogleBusinessProfile,Pinterest}/*Client.cs
+//   GoogleBusinessProfile,Pinterest,X}/*Client.cs
 // ../api.main/Postoria.Main.Services/NetworkHandlers/{Bluesky,Telegram}NetworkHandler.cs
 // LinkedIn engagement is copied without scaling from the provider's ratio:
 // https://learn.microsoft.com/en-us/linkedin/marketing/community-management/organizations/share-statistics
@@ -16,6 +16,12 @@
 export const accountMetricGlossary: Readonly<Record<string, string>> = {
   followers:
     'Snapshot count of followers (board followers for Pinterest); not followers gained during the requested period.',
+  active_followers24_hours:
+    'Snapshot count of followers active on the network in the preceding 24 hours; not additive across dates. For X, requires account analytics, is omitted for accounts with 50 or fewer followers, and is estimated from 20,000 followers.',
+  verified_followers:
+    'Snapshot count of followers verified under provider rules; a subset of followers, not new followers or additive across dates.',
+  paid_subscribers:
+    'Snapshot count of paid subscribers to the account; not new subscriptions during the requested period or additive across dates.',
   followers_gained: 'Count of new follows reported for each source day.',
   followers_lost: 'Count of unfollows reported for each source day.',
   followers_net_change:
@@ -28,6 +34,8 @@ export const accountMetricGlossary: Readonly<Record<string, string>> = {
   followers_lost_unique:
     'Count of distinct unfollowers within a source day; not deduplicated across days or accounts and excluded from summaries.',
   following: 'Snapshot count of accounts this account follows; not a count of new follows.',
+  list_memberships:
+    'Snapshot count of lists that include this account; not lists created or followed by the account, and not additive across dates.',
   members: 'Snapshot count of Telegram chat or channel members; not membership growth.',
   fans: 'Snapshot count of Facebook Page likes; distinct from post likes and Page followers.',
   posts:
@@ -39,6 +47,8 @@ export const accountMetricGlossary: Readonly<Record<string, string>> = {
   videos: 'Snapshot count of account videos; not videos created during the requested period.',
   total_likes:
     'Snapshot count of accumulated likes received by the TikTok account; not likes received during the requested period.',
+  likes_given:
+    'Snapshot count of posts the account has liked; these are likes given by the account, not likes received or likes during the requested period.',
   impressions: 'Count of content displays for each source day; repeated displays can be counted.',
   reach:
     'Count of people or accounts reached within each source day under provider rules; sums across days or accounts are not a deduplicated audience.',

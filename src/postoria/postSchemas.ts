@@ -230,7 +230,7 @@ export const postFieldsSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      'Whether the post contains AI-generated content. Defaults to false if omitted; labeling depends on the selected network.',
+      'Request AI-generated-content disclosure where supported. For Facebook, applies only to regular video posts, Reels, and video Stories, including additional video Stories. Ignored for other Facebook formats and TikTok photo posts. Defaults to false if omitted.',
     ),
   repost: repostSchema,
   facebook: facebookSchema,

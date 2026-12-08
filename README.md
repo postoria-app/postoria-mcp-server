@@ -195,7 +195,7 @@ Postoria publishes the regular post first, then each attachment as a separate St
 
 Each object requires a selected account of that network and applies only to that network. Tool input schemas list the supported fields; MCP currently exposes a subset of the Public API options.
 
-Facebook and Instagram `location_id` values are positive numeric strings of at most 64 digits identifying a Facebook Page associated with a physical location. Keep them as strings to preserve large IDs. Instagram `collaborators` is an array of usernames. The optional top-level `is_ai_generated` flag marks AI-generated content.
+Facebook and Instagram `location_id` values are positive numeric strings of at most 64 digits identifying a Facebook Page associated with a physical location. Keep them as strings to preserve large IDs. Instagram `collaborators` is an array of usernames. The optional top-level `is_ai_generated` flag requests AI-generated-content disclosure where supported. For Facebook, it applies only to regular video posts, Reels, and video Stories, including videos published through `facebook.also_publish_media_to_stories`. Other Facebook formats and TikTok photo posts ignore this setting. The flag defaults to `false` when omitted.
 
 For example, include these settings when creating a video post for Instagram, YouTube, and TikTok:
 

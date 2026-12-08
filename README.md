@@ -190,7 +190,7 @@ Postoria publishes the regular post first, then each attachment as a separate St
 - `pinterest`: `title`, `website`, and `alt_text`.
 - `google_business_profile`: `button_type` and `button_url`.
 - `tumblr`: `tags`.
-- `youtube`: video title, visibility, category, audience, language, recording date, and tags.
+- `youtube`: video title, visibility, category, audience, paid promotion disclosure, language, recording date, and tags.
 - `tiktok`: visibility, interactions, content disclosure, photo title, and automatic music for photos.
 
 Each object requires a selected account of that network and applies only to that network. Tool input schemas list the supported fields; MCP currently exposes a subset of the Public API options.
@@ -206,7 +206,8 @@ For example, include these settings when creating a video post for Instagram, Yo
     "auto_share_if_performs_well": false
   },
   "youtube": {
-    "title": "Video title"
+    "title": "Video title",
+    "has_paid_product_placement": true
   },
   "tiktok": {
     "allow_comments": true

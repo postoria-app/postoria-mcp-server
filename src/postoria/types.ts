@@ -159,6 +159,7 @@ export type YouTubePostNetworkContent = PostNetworkCommentContent & {
   visibility?: string | null;
   category?: string | null;
   made_for_kids?: boolean | null;
+  has_paid_product_placement?: boolean | null;
   video_language?: string | null;
   recording_date?: string | null;
   tags?: string[] | null;

@@ -410,6 +410,7 @@ function formatPostNetworkContent(post: Post) {
       ['Visibility', 'visibility'],
       ['Category', 'category'],
       ['Made for kids', 'made_for_kids'],
+      ['Paid promotion', 'has_paid_product_placement'],
       ['Video language', 'video_language'],
       ['Recording date', 'recording_date'],
       ['Tags', 'tags'],

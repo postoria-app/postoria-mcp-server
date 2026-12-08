@@ -170,6 +170,12 @@ export const youtubeSchema = z
       .describe('YouTube visibility in Postoria API snake_case enum format.'),
     category: z.string().optional().describe('YouTube category.'),
     made_for_kids: z.boolean().optional().describe('Whether the YouTube video is made for kids.'),
+    has_paid_product_placement: z
+      .boolean()
+      .optional()
+      .describe(
+        'Whether the YouTube video includes paid product placement, sponsorships, or endorsements. Omit to leave the declaration unset; false explicitly declares no paid promotion.',
+      ),
     video_language: z.string().optional().describe('YouTube video language code.'),
     recording_date: z
       .string()

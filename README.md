@@ -29,6 +29,7 @@ npx -y @postoria/mcp-server
 | `complete_media_upload`           | Complete a media upload after raw bytes are uploaded  |
 | `upload_media_from_file`          | Upload a local file from stdio clients                |
 | `import_media_from_url`           | Import media from a public URL                        |
+| `register_external_media`         | Register a video in external storage                  |
 | `get_media`                       | Get media status and details                          |
 | `publish_post_now`                | Publish a post immediately                            |
 | `schedule_post`                   | Schedule a post for a specific time                   |
@@ -94,6 +95,8 @@ https://mcp.postoria.io/.well-known/oauth-protected-resource/mcp
 ## Media upload options
 
 Use `import_media_from_url` when the media is already available through a public URL.
+
+Use `register_external_media` only when the user explicitly wants to keep a video in external storage. Supply `workspace_id`, a public HTTPS `url`, `media_type: "video"`, and the exact `file_size` in bytes (up to 5 GiB / 5,368,709,120 bytes). Ask for the size if it is unknown; do not estimate it. The returned media ID is immediately ready for the existing publishing tools. Supported networks are Facebook, Instagram, and YouTube. YouTube sources must support HTTP byte-range requests; see the [Public API documentation](https://api.postoria.io/v1/docs/) for source requirements.
 
 Use `create_media_upload` when the client will upload raw file bytes to the returned signed upload URL. After the raw bytes are uploaded with `PUT`, call `complete_media_upload`.
 

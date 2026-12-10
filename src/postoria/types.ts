@@ -81,6 +81,12 @@ export type ImportMediaRequest = {
   thumbnail_timestamp_ms?: number;
 };
 
+export type RegisterExternalMediaRequest = {
+  url: string;
+  media_type: 'image' | 'video';
+  file_size: number;
+};
+
 export type Media = {
   id: number;
   status: MediaStatus;

@@ -22,6 +22,7 @@ import type {
   PublicApiErrorResponse,
   PublicApiListResponse,
   Queue,
+  RegisterExternalMediaRequest,
   SocialAccount,
   Workspace,
 } from './types.js';
@@ -83,6 +84,13 @@ export class PostoriaClient {
 
   importMediaFromUrl(workspaceId: number, body: ImportMediaRequest) {
     return this.request<Media>(`/workspaces/${workspaceId}/media/imports`, {
+      method: 'POST',
+      body,
+    });
+  }
+
+  registerExternalMedia(workspaceId: number, body: RegisterExternalMediaRequest) {
+    return this.request<Media>(`/workspaces/${workspaceId}/media/external`, {
       method: 'POST',
       body,
     });

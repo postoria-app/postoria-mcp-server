@@ -2,9 +2,10 @@ import { basename, extname } from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { PostoriaClient } from '../postoria/client.js';
-import type { Media } from '../postoria/types.js';
+import type { Media, RegisterExternalMediaRequest } from '../postoria/types.js';
 import { callFormattedTool, errorResult, textResult } from './common.js';
 import {
+  formatExternalMediaRegistered,
   formatLocalFileMissing,
   formatLocalUploadFailed,
   formatLocalUploadSuccess,
@@ -158,6 +159,49 @@ export function registerMediaTools(
             sourceUrl: url,
             thumbnailTimestampMs: thumbnail_timestamp_ms,
           }),
+      ),
+  );
+
+  server.registerTool(
+    'register_external_media',
+    {
+      title: 'Register external media',
+      description:
+        'Register a video in external storage for Facebook, Instagram, or YouTube. Use only when the user explicitly wants to keep the video in external storage; use import_media_from_url for ordinary URL imports. Returns a ready media ID for publishing, scheduling, or queueing.',
+      inputSchema: {
+        ...workspaceIdSchema,
+        url: z
+          .string()
+          .url()
+          .refine((url) => /^https:\/\//i.test(url), 'url must use HTTPS.')
+          .describe(
+            'Public HTTPS video URL accessible without authentication headers. Keep the URL valid and the content unchanged until publishing and retries finish. YouTube requires HTTP byte-range support.',
+          ),
+        media_type: z
+          .enum(['image', 'video'])
+          .describe(
+            'Use video. External images are not supported; import or upload images instead.',
+          ),
+        file_size: z
+          .number()
+          .int()
+          .positive()
+          .max(5_368_709_120)
+          .describe(
+            'Exact file size in bytes, not a rounded MB/GB value. Ask for the exact size if it is unknown; do not estimate.',
+          ),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: true,
+      },
+    },
+    async ({ workspace_id, ...request }: RegisterExternalMediaRequest & { workspace_id: number }) =>
+      callMediaTool(
+        () => client.registerExternalMedia(workspace_id, request),
+        (media) => formatExternalMediaRegistered(media, workspace_id),
       ),
   );
 

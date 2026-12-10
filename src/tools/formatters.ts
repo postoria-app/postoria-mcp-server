@@ -152,6 +152,20 @@ export function formatMediaImportCreated(media: Media, context: MediaImportConte
   ].join('\n');
 }
 
+export function formatExternalMediaRegistered(media: Media, workspaceId: number) {
+  if (isFailedMediaStatus(media.status)) {
+    return formatMediaFailure('External media registration failed.', media, workspaceId);
+  }
+
+  return [
+    'External video registered.',
+    '',
+    formatMediaCard(media, workspaceId),
+    '',
+    formatMediaNextSteps(media),
+  ].join('\n');
+}
+
 export function formatMedia(media: Media, workspaceId: number) {
   if (isFailedMediaStatus(media.status)) {
     return formatMediaFailure('Media found, but processing failed.', media, workspaceId);

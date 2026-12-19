@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { networks } from './types.js';
 
 const utcTimestampSchema = z
   .string()
@@ -14,23 +15,7 @@ const accountFilters = {
       'Optional social account IDs, at most 100. Every ID must belong to this workspace. Omit or use an empty array for all current accounts.',
     ),
   networks: z
-    .array(
-      z.enum([
-        'facebook',
-        'instagram',
-        'linkedin',
-        'google_business_profile',
-        'threads',
-        'x',
-        'pinterest',
-        'youtube',
-        'tiktok',
-        'telegram',
-        'bluesky',
-        'reddit',
-        'tumblr',
-      ]),
-    )
+    .array(z.enum(networks))
     .optional()
     .describe(
       'Optional network filters, applied together with social_account_ids. Omit or use an empty array for all networks.',

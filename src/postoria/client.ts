@@ -1,5 +1,19 @@
 import { PostoriaApiError } from './errors.js';
 import type {
+  InboxConversationFilters,
+  InboxPage,
+  InboxReply,
+  InboxUpdate,
+} from './inboxSchemas.js';
+import type {
+  InboxAccount,
+  InboxConversation,
+  InboxConversationDetail,
+  InboxMessage,
+  InboxMessageList,
+  InboxReplyOperation,
+} from './inboxTypes.js';
+import type {
   AccountAnalyticsRequest,
   AccountPerformanceSummaryRequest,
   PostAnalyticsRequest,
@@ -74,6 +88,57 @@ export class PostoriaClient {
     return this.request<PublicApiListResponse<Queue>>(`/workspaces/${workspaceId}/queues`);
   }
 
+  listInboxAccounts(workspaceId: number, params: InboxPage) {
+    return this.request<PublicApiListResponse<InboxAccount>>(
+      `/workspaces/${workspaceId}/inbox/accounts${buildFilterQuery(params)}`,
+    );
+  }
+
+  listInboxConversations(workspaceId: number, params: InboxConversationFilters) {
+    return this.request<PublicApiListResponse<InboxConversation>>(
+      `/workspaces/${workspaceId}/inbox/conversations${buildFilterQuery(params)}`,
+    );
+  }
+
+  getInboxConversation(workspaceId: number, conversationId: string) {
+    return this.request<InboxConversationDetail>(conversationPath(workspaceId, conversationId));
+  }
+
+  listInboxMessages(workspaceId: number, conversationId: string, params: InboxPage) {
+    return this.request<InboxMessageList>(
+      `${conversationPath(workspaceId, conversationId)}/messages${buildFilterQuery(params)}`,
+    );
+  }
+
+  getInboxMessage(workspaceId: number, conversationId: string, messageId: string) {
+    return this.request<InboxMessage>(
+      `${conversationPath(workspaceId, conversationId)}/messages/${messageId}`,
+    );
+  }
+
+  sendInboxReply(workspaceId: number, conversationId: string, body: InboxReply) {
+    return this.request<InboxReplyOperation>(
+      `${conversationPath(workspaceId, conversationId)}/replies`,
+      {
+        method: 'POST',
+        body,
+      },
+    );
+  }
+
+  getInboxReplyOperation(workspaceId: number, operationId: string) {
+    return this.request<InboxReplyOperation>(
+      `/workspaces/${workspaceId}/inbox/reply-operations/${operationId}`,
+    );
+  }
+
+  updateInboxConversation(workspaceId: number, conversationId: string, body: InboxUpdate) {
+    return this.request<InboxConversationDetail>(conversationPath(workspaceId, conversationId), {
+      method: 'PATCH',
+      body,
+    });
+  }
+
   createMediaUpload(workspaceId: number, body: CreateMediaUploadRequest) {
     return this.request<MediaUploadResponse>(`/workspaces/${workspaceId}/media/uploads`, {
       method: 'POST',
@@ -143,25 +208,25 @@ export class PostoriaClient {
 
   getPostAnalytics(workspaceId: number, params: PostAnalyticsRequest) {
     return this.request<PublicApiListResponse<PostAnalytics>>(
-      `/workspaces/${workspaceId}/analytics/posts${buildAnalyticsQueryString(params)}`,
+      `/workspaces/${workspaceId}/analytics/posts${buildFilterQuery(params)}`,
     );
   }
 
   getPostPerformanceSummary(workspaceId: number, params: PostPerformanceSummaryRequest) {
     return this.request<PostPerformanceSummary>(
-      `/workspaces/${workspaceId}/analytics/post-performance/summary${buildAnalyticsQueryString(params)}`,
+      `/workspaces/${workspaceId}/analytics/post-performance/summary${buildFilterQuery(params)}`,
     );
   }
 
   getAccountAnalytics(workspaceId: number, params: AccountAnalyticsRequest) {
     return this.request<PublicApiListResponse<AccountAnalytics>>(
-      `/workspaces/${workspaceId}/analytics/accounts${buildAnalyticsQueryString(params)}`,
+      `/workspaces/${workspaceId}/analytics/accounts${buildFilterQuery(params)}`,
     );
   }
 
   getAccountPerformanceSummary(workspaceId: number, params: AccountPerformanceSummaryRequest) {
     return this.request<AccountPerformanceSummary>(
-      `/workspaces/${workspaceId}/analytics/account-performance/summary${buildAnalyticsQueryString(params)}`,
+      `/workspaces/${workspaceId}/analytics/account-performance/summary${buildFilterQuery(params)}`,
     );
   }
 
@@ -234,7 +299,11 @@ function buildQueryString(params: ListPostsRequest) {
   return value ? `?${value}` : '';
 }
 
-function buildAnalyticsQueryString(
+function conversationPath(workspaceId: number, conversationId: string) {
+  return `/workspaces/${workspaceId}/inbox/conversations/${conversationId}`;
+}
+
+function buildFilterQuery(
   params: Record<string, string | number | string[] | number[] | undefined>,
 ) {
   const query = new URLSearchParams();

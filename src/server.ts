@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { PostoriaClient } from './postoria/client.js';
 import { registerAnalyticsTools } from './tools/analytics.js';
+import { registerInboxTools } from './tools/inbox.js';
 import { registerMediaTools } from './tools/media.js';
 import { registerPostTools } from './tools/posts.js';
 import { registerWorkspaceTools } from './tools/workspaces.js';
@@ -42,6 +43,7 @@ export function createPostoriaMcpServer(options: CreatePostoriaMcpServerOptions)
   });
   registerPostTools(server, client);
   registerAnalyticsTools(server, client);
+  registerInboxTools(server, client);
 
   server.resource('postoria_api_info', 'postoria://api-info', async (uri) => ({
     contents: [

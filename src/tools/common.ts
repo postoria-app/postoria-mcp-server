@@ -1,6 +1,13 @@
 import type { z } from 'zod';
 import { formatUnknownError } from '../postoria/errors.js';
 
+export const readOnlyAnnotations = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: true,
+};
+
 export function textResult(text: string, isError = false) {
   return {
     ...(isError ? { isError: true } : {}),

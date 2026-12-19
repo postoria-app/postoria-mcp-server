@@ -6,7 +6,7 @@ import {
   postAnalyticsRequestSchema,
   postPerformanceSummaryRequestSchema,
 } from '../postoria/analyticsSchemas.js';
-import { callFormattedTool } from './common.js';
+import { callFormattedTool, readOnlyAnnotations } from './common.js';
 import {
   formatAccountAnalytics,
   formatAccountPerformanceSummary,
@@ -14,13 +14,6 @@ import {
   formatPostPerformanceSummary,
 } from './analyticsFormatters.js';
 import { workspaceIdSchema } from './schemas.js';
-
-const readOnlyAnnotations = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: true,
-};
 
 export function registerAnalyticsTools(server: McpServer, client: PostoriaClient) {
   server.registerTool(

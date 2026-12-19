@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { PostoriaClient } from '../postoria/client.js';
-import { callFormattedTool } from './common.js';
+import { callFormattedTool, readOnlyAnnotations } from './common.js';
 import { formatQueues, formatSocialAccounts, formatUsage, formatWorkspaces } from './formatters.js';
 
 export function registerWorkspaceTools(server: McpServer, client: PostoriaClient) {
@@ -12,12 +12,7 @@ export function registerWorkspaceTools(server: McpServer, client: PostoriaClient
       description:
         'Read your own paid plan, social account and workspace limits, monthly publishing usage and remaining X posting credits. Includes only workspaces you own. Team access alone does not grant access to usage.',
       inputSchema: {},
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: true,
-      },
+      annotations: readOnlyAnnotations,
     },
     async () => callFormattedTool(() => client.getUsage(), formatUsage),
   );

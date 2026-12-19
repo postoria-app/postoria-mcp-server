@@ -21,6 +21,11 @@ export const workspaceIdSchema = {
   workspace_id: z.number().int().positive().describe('Postoria workspace ID.'),
 };
 
+export const inboxConversationSchema = {
+  ...workspaceIdSchema,
+  conversation_id: z.string().uuid().describe('Conversation ID from list_inbox_conversations.'),
+};
+
 export const mediaIdSchema = {
   media_id: z.number().int().positive().describe('Postoria media ID.'),
 };

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { PostoriaClient } from '../postoria/client.js';
 import { postFieldsSchema } from '../postoria/postSchemas.js';
-import type { CreatePostRequest, ListPostsRequest } from '../postoria/types.js';
+import { networks, type CreatePostRequest, type ListPostsRequest } from '../postoria/types.js';
 import { callEmptyTool, callFormattedTool } from './common.js';
 import type { InferShape } from './common.js';
 import { formatPost, formatPostCreated, formatPosts } from './formatters.js';
@@ -189,26 +189,7 @@ const listPostsSchema = {
     .enum(['draft', 'scheduled', 'in_progress', 'posted', 'queued'])
     .optional()
     .describe('Optional post status filter.'),
-  networks: z
-    .array(
-      z.enum([
-        'facebook',
-        'instagram',
-        'linkedin',
-        'google_business_profile',
-        'threads',
-        'x',
-        'pinterest',
-        'youtube',
-        'tiktok',
-        'telegram',
-        'bluesky',
-        'reddit',
-        'tumblr',
-      ]),
-    )
-    .optional()
-    .describe('Optional social network filters.'),
+  networks: z.array(z.enum(networks)).optional().describe('Optional social network filters.'),
   date_from: z
     .string()
     .datetime()

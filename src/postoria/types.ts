@@ -53,20 +53,23 @@ export type Usage = {
   x_posting_credits: { remaining: number };
 };
 
-export type Network =
-  | 'facebook'
-  | 'instagram'
-  | 'linkedin'
-  | 'google_business_profile'
-  | 'threads'
-  | 'x'
-  | 'pinterest'
-  | 'youtube'
-  | 'tiktok'
-  | 'telegram'
-  | 'bluesky'
-  | 'reddit'
-  | 'tumblr';
+export const networks = [
+  'facebook',
+  'instagram',
+  'linkedin',
+  'google_business_profile',
+  'threads',
+  'x',
+  'pinterest',
+  'youtube',
+  'tiktok',
+  'telegram',
+  'bluesky',
+  'reddit',
+  'tumblr',
+] as const;
+
+export type Network = (typeof networks)[number];
 
 export type SocialAccount = {
   id: number;

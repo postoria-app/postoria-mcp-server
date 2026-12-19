@@ -50,6 +50,10 @@ npx -y @postoria/mcp-server
 - A Postoria Public API key for local stdio usage
 - A Postoria Public API key or OAuth access token for hosted Streamable HTTP usage
 
+Use your own Postoria account. Your own workspaces require Pro or Agency. For a shared workspace, the team owner must have a paid plan, assign you the Manager role and enable **Allow API & MCP access**. Managers can use a Free account. See [Teams and workspaces](https://postoria.io/help-center/how-to-manage-teams-and-workspaces).
+
+Use `list_workspaces` to check the team, role and workspace ID before publishing.
+
 ## Local stdio usage
 
 Add this to your MCP client configuration:

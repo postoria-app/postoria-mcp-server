@@ -6,7 +6,7 @@ import { formatQueues, formatSocialAccounts, formatWorkspaces } from './formatte
 export function registerWorkspaceTools(server: any, client: PostoriaClient) {
   server.tool(
     'list_workspaces',
-    'List Postoria workspaces available to the API key. Returns workspace IDs that should be used in follow-up Postoria tools.',
+    'List accessible Postoria workspaces with team names, roles and IDs. Check the team when names match and use the workspace ID in follow-up tools.',
     {},
     async () => callFormattedTool(() => client.listWorkspaces(), formatWorkspaces),
   );

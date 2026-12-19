@@ -37,7 +37,7 @@ export type PostContext = {
 
 export function formatWorkspaces(response: PublicApiListResponse<Workspace>) {
   if (response.data.length === 0) {
-    return 'No Postoria workspaces found for this API key.';
+    return 'No accessible Postoria workspaces found.';
   }
 
   return [
@@ -267,6 +267,8 @@ function formatWorkspace(workspace: Workspace) {
     'Workspace',
     `ID: ${workspace.id}`,
     `Name: ${workspace.name}`,
+    ...formatOptionalField('Team', workspace.team_name),
+    ...formatOptionalField('Role', workspace.role),
     `Timezone: ${workspace.timezone}`,
   ].join('\n');
 }

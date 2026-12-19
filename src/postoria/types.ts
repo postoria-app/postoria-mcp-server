@@ -26,6 +26,8 @@ export type PublicApiListResponse<T> = {
 
 export type Workspace = {
   id: number;
+  team_name?: string;
+  role?: 'owner' | 'manager';
   name: string;
   timezone: string;
 };

@@ -1,19 +1,37 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { PostoriaClient } from '../postoria/client.js';
 import { callFormattedTool } from './common.js';
-import { formatQueues, formatSocialAccounts, formatWorkspaces } from './formatters.js';
+import { formatQueues, formatSocialAccounts, formatUsage, formatWorkspaces } from './formatters.js';
 
-export function registerWorkspaceTools(server: any, client: PostoriaClient) {
+export function registerWorkspaceTools(server: McpServer, client: PostoriaClient) {
+  server.registerTool(
+    'get_usage',
+    {
+      title: 'Plan and usage',
+      description:
+        'Read your own paid plan, social account and workspace limits, monthly publishing usage and remaining X posting credits. Includes only workspaces you own. Team access alone does not grant access to usage.',
+      inputSchema: {},
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+    },
+    async () => callFormattedTool(() => client.getUsage(), formatUsage),
+  );
+
   server.tool(
     'list_workspaces',
-    'List accessible Postoria workspaces with team names, roles and IDs. Check the team when names match and use the workspace ID in follow-up tools.',
+    'List accessible workspaces with team names, roles, IDs, timezones, comment delays, analytics and Social Inbox settings. Check the team when names match and use the workspace ID in follow-up tools.',
     {},
     async () => callFormattedTool(() => client.listWorkspaces(), formatWorkspaces),
   );
 
   server.tool(
     'list_social_accounts',
-    'List social accounts in a Postoria workspace. Returns account IDs that should be used when publishing, scheduling, or queueing posts.',
+    'List social accounts in a workspace, including custom names and descriptions when available. Use the account IDs when publishing, scheduling, or queueing posts.',
     {
       workspace_id: z.number().int().positive().describe('Postoria workspace ID.'),
     },

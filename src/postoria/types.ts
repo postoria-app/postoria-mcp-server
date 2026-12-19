@@ -30,6 +30,27 @@ export type Workspace = {
   role?: 'owner' | 'manager';
   name: string;
   timezone: string;
+  default_comment_delay?: number | null;
+  enable_analytics?: boolean;
+  enable_social_inbox?: boolean;
+  social_inbox_comment_limit?: number | null;
+};
+
+export type UsageQuota = {
+  used: number;
+  limit: number;
+  remaining: number;
+};
+
+export type Usage = {
+  plan: string;
+  social_accounts: UsageQuota;
+  workspaces: UsageQuota;
+  published_posts: UsageQuota & {
+    period_start: string;
+    period_end: string;
+  };
+  x_posting_credits: { remaining: number };
 };
 
 export type Network =
@@ -50,6 +71,7 @@ export type Network =
 export type SocialAccount = {
   id: number;
   name: string;
+  custom_name?: string | null;
   description: string | null;
   network: Network;
   url: string;

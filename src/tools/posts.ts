@@ -108,6 +108,8 @@ function buildPostBody(args: CreatePostArgs): CreatePostRequest {
     throw new Error('Use either media or media_ids, not both.');
   }
 
+  validateInstagramTags(fields);
+
   return removeUndefined({
     ...fields,
     media_ids: fields.media?.length ? undefined : fields.media_ids,
@@ -115,6 +117,36 @@ function buildPostBody(args: CreatePostArgs): CreatePostRequest {
     scheduled_time: args.scheduled_time,
     queue_id: args.queue_id,
   });
+}
+
+function validateInstagramTags(fields: z.infer<typeof postFieldsSchema>) {
+  const tags = fields.instagram?.user_tags;
+  if (!tags?.length) return;
+
+  const mediaIds = new Set(
+    fields.media?.length ? fields.media.map((item) => item.media_id) : fields.media_ids,
+  );
+  const isVideo = fields.content_type === 'video' || fields.content_type === 'reel';
+  const requiresPosition = fields.content_type === 'image' || fields.content_type === 'carousel';
+  const seen = new Set<string>();
+  for (const tag of tags) {
+    if (!mediaIds.has(tag.media_id)) {
+      throw new Error('Each Instagram tag must reference media attached to this post.');
+    }
+    const key = `${tag.media_id}:${tag.username.toLowerCase()}`;
+    if (seen.has(key)) {
+      throw new Error('Tag each Instagram username only once per media item.');
+    }
+    seen.add(key);
+    if (requiresPosition && tag.x === undefined) {
+      throw new Error(
+        'Instagram photo tags require both x and y. Only photos can be tagged in a carousel.',
+      );
+    }
+    if (isVideo && tag.x !== undefined) {
+      throw new Error('Omit x and y for Instagram video tags.');
+    }
+  }
 }
 
 function context(args: Omit<CreatePostArgs, 'publish_mode'>) {

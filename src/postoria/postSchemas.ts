@@ -51,10 +51,19 @@ export const contentTypeSchema = z
 export const repostSchema = z
   .object({
     frequency: z
-      .string()
+      .enum([
+        'do_not_repeat',
+        ...Array.from({ length: 60 }, (_, i) => `every${i + 1}_day` as const),
+        'every1_month',
+        'every2_month',
+        'every3_month',
+        'every4_month',
+        'every6_month',
+        'every1_year',
+      ])
       .optional()
       .describe(
-        'Repeat frequency in Postoria API snake_case enum format, for example daily or weekly.',
+        'Use every1_day for daily posts, every7_day for weekly posts, or do_not_repeat to disable repetition.',
       ),
     until: z
       .string()
@@ -87,9 +96,36 @@ export const facebookSchema = z
     'Optional Facebook settings. Requires a selected Facebook account; applies only to Facebook.',
   );
 
+const instagramUserTagSchema = z
+  .object({
+    media_id: z
+      .number()
+      .int()
+      .positive()
+      .describe('ID of an attached media item, not its file_id.'),
+    username: z
+      .string()
+      .trim()
+      .max(30)
+      .regex(/^[A-Za-z_][A-Za-z0-9_.]*$/)
+      .describe('Instagram username without the leading @.'),
+    x: z.number().min(0).max(1).optional().describe('Horizontal position from left to right.'),
+    y: z.number().min(0).max(1).optional().describe('Vertical position from top to bottom.'),
+  })
+  .refine((tag) => (tag.x === undefined) === (tag.y === undefined), {
+    message: 'Provide both x and y for an Instagram tag or omit both.',
+  });
+
 export const instagramSchema = z
   .object({
     location_id: locationIdSchema,
+    user_tags: z
+      .array(instagramUserTagSchema)
+      .max(20)
+      .optional()
+      .describe(
+        'Up to 20 tags per post. Tag each username once per media item. Photos require x and y from 0 to 1, including carousel photos. Coordinates are optional for Story photos. Omit coordinates for a single video or Reel. Videos in carousels cannot be tagged.',
+      ),
     also_publish_media_to_stories: z
       .boolean()
       .optional()
@@ -165,9 +201,9 @@ export const youtubeSchema = z
   .object({
     title: z.string().optional().describe('YouTube video title.'),
     visibility: z
-      .string()
+      .enum(['private', 'unlisted', 'public'])
       .optional()
-      .describe('YouTube visibility in Postoria API snake_case enum format.'),
+      .describe('YouTube visibility.'),
     category: z.string().optional().describe('YouTube category.'),
     made_for_kids: z.boolean().optional().describe('Whether the YouTube video is made for kids.'),
     has_paid_product_placement: z
@@ -192,9 +228,9 @@ export const youtubeSchema = z
 export const tiktokSchema = z
   .object({
     who_can_watch: z
-      .string()
+      .enum(['public', 'followers', 'friends', 'private'])
       .optional()
-      .describe('TikTok visibility in Postoria API snake_case enum format.'),
+      .describe('Who can watch the TikTok post.'),
     allow_comments: z.boolean().optional(),
     allow_duet: z.boolean().optional(),
     allow_stitch: z.boolean().optional(),

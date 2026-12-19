@@ -24,6 +24,7 @@ import type {
   Queue,
   RegisterExternalMediaRequest,
   SocialAccount,
+  Usage,
   Workspace,
 } from './types.js';
 
@@ -57,6 +58,10 @@ export class PostoriaClient {
 
   listWorkspaces() {
     return this.request<PublicApiListResponse<Workspace>>('/workspaces');
+  }
+
+  getUsage() {
+    return this.request<Usage>('/usage');
   }
 
   listSocialAccounts(workspaceId: number) {
@@ -193,7 +198,7 @@ export class PostoriaClient {
         parsed = undefined;
       }
 
-      throw new PostoriaApiError(response.status, text, parsed);
+      throw new PostoriaApiError(response.status, text, parsed, response.headers);
     }
 
     if (!text) {

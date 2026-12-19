@@ -9,6 +9,8 @@ import type {
   PublicApiListResponse,
   Queue,
   SocialAccount,
+  Usage,
+  UsageQuota,
   Workspace,
 } from '../postoria/types.js';
 
@@ -34,6 +36,23 @@ export type PostContext = {
   queueId?: number | null;
   caption?: string | null;
 };
+
+function formatQuota(label: string, quota: UsageQuota) {
+  return `${label}: ${quota.used} used, ${quota.limit} limit, ${quota.remaining} remaining`;
+}
+
+export function formatUsage(usage: Usage) {
+  const posts = usage.published_posts;
+  return [
+    'Postoria usage across your own workspaces',
+    `Plan: ${usage.plan}`,
+    formatQuota('Social accounts', usage.social_accounts),
+    formatQuota('Workspaces', usage.workspaces),
+    formatQuota('Successful publishing destinations this month', posts),
+    `UTC month: ${posts.period_start} (inclusive) to ${posts.period_end} (exclusive)`,
+    `X posting credits remaining: ${usage.x_posting_credits.remaining} (separate balance, no monthly reset)`,
+  ].join('\n');
+}
 
 export function formatWorkspaces(response: PublicApiListResponse<Workspace>) {
   if (response.data.length === 0) {
@@ -270,6 +289,10 @@ function formatWorkspace(workspace: Workspace) {
     ...formatOptionalField('Team', workspace.team_name),
     ...formatOptionalField('Role', workspace.role),
     `Timezone: ${workspace.timezone}`,
+    ...formatOptionalField('Default comment delay (minutes)', workspace.default_comment_delay),
+    ...formatOptionalField('Analytics enabled', workspace.enable_analytics),
+    ...formatOptionalField('Social Inbox enabled', workspace.enable_social_inbox),
+    ...formatOptionalField('Social Inbox comment limit', workspace.social_inbox_comment_limit),
   ].join('\n');
 }
 
@@ -278,6 +301,8 @@ function formatSocialAccount(account: SocialAccount) {
     'Social account',
     `ID: ${account.id}`,
     `Name: ${account.name}`,
+    ...formatOptionalField('Custom name', account.custom_name?.trim() || undefined),
+    ...formatOptionalField('Description', account.description?.trim() || undefined),
     `Network: ${account.network}`,
     `URL: ${account.url}`,
   ].join('\n');

@@ -22,8 +22,9 @@ npx -y @postoria/mcp-server
 
 | Tool                              | Description                                           |
 | --------------------------------- | ----------------------------------------------------- |
-| `list_workspaces`                 | List available Postoria workspaces                    |
-| `list_social_accounts`            | List social accounts in a workspace                   |
+| `get_usage`                       | Check plan limits, usage and remaining X credits      |
+| `list_workspaces`                 | List accessible workspaces, roles and settings        |
+| `list_social_accounts`            | List accounts with custom names and descriptions      |
 | `list_queues`                     | List queues in a workspace                            |
 | `create_media_upload`             | Create a signed media upload URL                      |
 | `complete_media_upload`           | Complete a media upload after raw bytes are uploaded  |
@@ -52,7 +53,11 @@ npx -y @postoria/mcp-server
 
 Use your own Postoria account. Your own workspaces require Pro or Agency. For a shared workspace, the team owner must have a paid plan, assign you the Manager role and enable **Allow API & MCP access**. Managers can use a Free account. See [Teams and workspaces](https://postoria.io/help-center/how-to-manage-teams-and-workspaces).
 
-Use `list_workspaces` to check the team, role and workspace ID before publishing.
+Use `list_workspaces` to check the team, role and workspace ID before publishing. It also shows the default comment delay in minutes, analytics and Social Inbox settings, and the Inbox comment limit when configured.
+
+`get_usage` takes no arguments and requires your own paid plan. It reports usage across workspaces you own. Each successful publishing destination counts separately toward the monthly limit. X posting credits are a separate balance.
+
+On HTTP `429`, the tool error includes `retry_after_seconds` and `rate_limit_reset` (Unix time in seconds) when the API supplies them. The server does not retry automatically.
 
 ## Local stdio usage
 
@@ -193,14 +198,18 @@ Postoria publishes the regular post first, then each attachment as a separate St
 `publish_post_now`, `schedule_post`, and `add_post_to_queue` accept optional settings grouped by social network:
 
 - `facebook`: `location_id` and `also_publish_media_to_stories`.
-- `instagram`: `location_id`, `collaborators`, `also_publish_media_to_stories`, and Trial Reel publishing and automatic sharing.
+- `instagram`: `location_id`, `collaborators`, `user_tags`, `also_publish_media_to_stories`, and Trial Reel publishing and automatic sharing.
 - `pinterest`: `title`, `website`, and `alt_text`.
 - `google_business_profile`: `button_type` and `button_url`.
 - `tumblr`: `tags`.
-- `youtube`: video title, visibility, category, audience, paid promotion disclosure, language, recording date, and tags.
-- `tiktok`: visibility, interactions, content disclosure, photo title, and automatic music for photos.
+- `youtube`: video title, `visibility` (`private`, `unlisted`, `public`), category, audience, paid promotion disclosure, language, recording date, and tags.
+- `tiktok`: `who_can_watch` (`public`, `followers`, `friends`, `private`), interactions, content disclosure, photo title, and automatic music for photos.
 
-Each object requires a selected account of that network and applies only to that network. Tool input schemas list the supported fields; MCP currently exposes a subset of the Public API options.
+Each object requires a selected account of that network and applies only to that network. The tool input schemas list the supported fields.
+
+To tag someone on an attached Instagram photo, use `"instagram": {"user_tags": [{"media_id": 456, "username": "alex", "x": 0.3, "y": 0.5}]}`. Use the attached media ID and a username without `@`. You can add up to 20 tags per post, with each username appearing once per media item. Both coordinates range from 0 to 1 and are required for feed photos, including carousel photos. They are optional for Story photos. Omit coordinates for a single video or Reel. Videos in carousels cannot be tagged.
+
+For repeat publishing, set `repost.frequency` to `every1_day` for daily posts or `every7_day` for weekly posts. The schema lists all supported intervals.
 
 Facebook and Instagram `location_id` values are positive numeric strings of at most 64 digits identifying a Facebook Page associated with a physical location. Keep them as strings to preserve large IDs. Instagram `collaborators` is an array of usernames. The optional top-level `is_ai_generated` flag requests AI-generated-content disclosure where supported. For Facebook, it applies only to regular video posts, Reels, and video Stories, including videos published through `facebook.also_publish_media_to_stories`. Other Facebook formats and TikTok photo posts ignore this setting. The flag defaults to `false` when omitted.
 

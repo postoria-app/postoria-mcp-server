@@ -490,6 +490,7 @@ function formatInstagramContent(content: InstagramPostNetworkContent | null | un
       ['Location ID', 'location_id'],
       ['Also publish media to Stories', 'also_publish_media_to_stories'],
       ['Collaborators', 'collaborators'],
+      ['Paid partnership', 'is_paid_partnership'],
       ['Publish as Trial Reel', 'publish_as_trial_reel'],
       ['Auto share if performs well', 'auto_share_if_performs_well'],
     ]),

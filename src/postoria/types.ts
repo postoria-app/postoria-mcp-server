@@ -177,6 +177,7 @@ export type InstagramPostNetworkContent = PostNetworkCommentContent & {
   location_id?: string | null;
   also_publish_media_to_stories?: boolean | null;
   collaborators?: string[] | null;
+  is_paid_partnership?: boolean | null;
   publish_as_trial_reel?: boolean | null;
   auto_share_if_performs_well?: boolean | null;
   user_tags?: Array<{

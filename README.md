@@ -206,7 +206,7 @@ Postoria publishes the regular post first, then each attachment as a separate St
 `publish_post_now`, `schedule_post`, and `add_post_to_queue` accept optional settings grouped by social network:
 
 - `facebook`: `location_id` and `also_publish_media_to_stories`.
-- `instagram`: `location_id`, `collaborators`, `user_tags`, `also_publish_media_to_stories`, and Trial Reel publishing and automatic sharing.
+- `instagram`: `location_id`, `collaborators`, `user_tags`, `is_paid_partnership`, `also_publish_media_to_stories`, and Trial Reel publishing and automatic sharing.
 - `pinterest`: `title`, `website`, and `alt_text`.
 - `google_business_profile`: `button_type` and `button_url`.
 - `tumblr`: `tags`.

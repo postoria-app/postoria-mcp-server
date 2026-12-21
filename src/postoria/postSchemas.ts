@@ -139,6 +139,10 @@ export const instagramSchema = z
       .describe(
         'Up to 3 unique Instagram collaborator usernames, without @. Applies to feed posts and Reels, not Stories.',
       ),
+    is_paid_partnership: z
+      .boolean()
+      .optional()
+      .describe('Request the Paid partnership label on Instagram.'),
     publish_as_trial_reel: z
       .boolean()
       .optional()
